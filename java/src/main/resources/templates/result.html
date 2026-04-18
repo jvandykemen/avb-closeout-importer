@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Import Result</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                            Roboto, sans-serif;
+               max-width: 800px; margin: 3rem auto; padding: 0 1rem;
+               color: #222; line-height: 1.5; }
+        h1 { margin-bottom: 0.25rem; }
+        .banner { padding: 1rem; border-radius: 4px; margin: 1.5rem 0; }
+        .success { background: #e6f5ea; border: 1px solid #2b8a4a; color: #1e5d34; }
+        .failure { background: #fde; border: 1px solid #c66; color: #833; }
+        section { margin-top: 2rem; }
+        h2 { border-bottom: 1px solid #ddd; padding-bottom: 0.25rem; }
+        ul { padding-left: 1.25rem; }
+        li { margin: 0.25rem 0; }
+        .tag { display: inline-block; padding: 0 0.4rem; font-size: 0.75rem;
+               border-radius: 3px; margin-right: 0.4rem; font-weight: bold; }
+        .tag-missing { background: #fff3cd; color: #806000; }
+        .tag-format  { background: #f8d7da; color: #7a1f29; }
+        .tag-skip    { background: #e2e3e5; color: #444; }
+        a { color: #2257d8; }
+        code { background: #f0f0f0; padding: 0 0.25rem; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>Import Result</h1>
+    <p>File: <code th:text="${filename}">file.xlsx</code></p>
+
+    <!-- Success banner -->
+    <div th:if="${result.success}" class="banner success">
+        <strong>Success.</strong>
+        Imported
+        <span th:text="${result.importedCount}">0</span>
+        record(s) into <code>avb_closeout</code>.
+    </div>
+
+    <!-- Database-level failure banner -->
+    <div th:if="${!result.success}" class="banner failure">
+        <strong>Database error.</strong>
+        No records were written.
+        <br>
+        <small th:text="${result.databaseError}"></small>
+    </div>
+
+    <!-- Skipped sheets -->
+    <section th:if="${!result.skippedSheets.isEmpty()}">
+        <h2>Skipped sheets</h2>
+        <ul>
+            <li th:each="sheet : ${result.skippedSheets}">
+                <span class="tag tag-skip">SKIPPED</span>
+                <strong th:text="${sheet.sheetName}">Sheet1</strong>
+                &mdash;
+                <span th:text="${sheet.skipReason}"></span>
+                <span th:if="${!sheet.missingHeaders.isEmpty()}">
+                    (required columns:
+                    <span th:each="h, it : ${sheet.missingHeaders}">
+                        <code th:text="${h}"></code><span th:if="${!it.last}">, </span>
+                    </span>)
+                </span>
+            </li>
+        </ul>
+    </section>
+
+    <!-- Row-level errors -->
+    <section th:if="${!result.allRowErrors.isEmpty()}">
+        <h2>Row warnings</h2>
+        <p>The following rows were skipped:</p>
+        <ul>
+            <li th:each="err : ${result.allRowErrors}">
+                <span th:if="${err.kind.name() == 'MISSING_DATA'}"
+                      class="tag tag-missing">MISSING</span>
+                <span th:if="${err.kind.name() == 'IMPROPER_FORMAT'}"
+                      class="tag tag-format">FORMAT</span>
+                Sheet <strong th:text="${err.sheetName}"></strong>,
+                row <strong th:text="${err.rowNumber}"></strong>,
+                column <code th:text="${err.columnName}"></code>
+                &mdash;
+                <span th:text="${err.message}"></span>
+            </li>
+        </ul>
+    </section>
+
+    <!-- Per-sheet summary -->
+    <section th:if="${!result.processedSheets.isEmpty()}">
+        <h2>Processed sheets</h2>
+        <ul>
+            <li th:each="sheet : ${result.processedSheets}">
+                <strong th:text="${sheet.sheetName}"></strong>:
+                <span th:text="${sheet.validRowCount}"></span> valid row(s)
+                <span th:if="${!sheet.errors.isEmpty()}">
+                    (<span th:text="${sheet.errors.size()}"></span> warning(s))
+                </span>
+            </li>
+        </ul>
+    </section>
+
+    <p style="margin-top: 2.5rem;"><a href="/">&larr; Import another file</a></p>
+</body>
+</html>

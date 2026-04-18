@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Import Result</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                            Roboto, sans-serif;
+               max-width: 800px; margin: 3rem auto; padding: 0 1rem;
+               color: #222; line-height: 1.5; }
+        h1 { margin-bottom: 0.25rem; }
+        .banner { padding: 1rem; border-radius: 4px; margin: 1.5rem 0; }
+        .success { background: #e6f5ea; border: 1px solid #2b8a4a; color: #1e5d34; }
+        .failure { background: #fde; border: 1px solid #c66; color: #833; }
+        section { margin-top: 2rem; }
+        h2 { border-bottom: 1px solid #ddd; padding-bottom: 0.25rem; }
+        ul { padding-left: 1.25rem; }
+        li { margin: 0.25rem 0; }
+        .tag { display: inline-block; padding: 0 0.4rem; font-size: 0.75rem;
+               border-radius: 3px; margin-right: 0.4rem; font-weight: bold; }
+        .tag-missing { background: #fff3cd; color: #806000; }
+        .tag-format  { background: #f8d7da; color: #7a1f29; }
+        .tag-skip    { background: #e2e3e5; color: #444; }
+        a { color: #2257d8; }
+        code { background: #f0f0f0; padding: 0 0.25rem; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>Import Result</h1>
+    <p>File: <code>{{ filename }}</code></p>
+
+    {% if result.success %}
+        <div class="banner success">
+            <strong>Success.</strong>
+            Imported {{ result.imported_count }} record(s) into
+            <code>avb_closeout</code>.
+        </div>
+    {% else %}
+        <div class="banner failure">
+            <strong>Database error.</strong> No records were written.<br>
+            <small>{{ result.db_error }}</small>
+        </div>
+    {% endif %}
+
+    {% if result.skipped_sheets %}
+        <section>
+            <h2>Skipped sheets</h2>
+            <ul>
+                {% for sheet in result.skipped_sheets %}
+                    <li>
+                        <span class="tag tag-skip">SKIPPED</span>
+                        <strong>{{ sheet.name }}</strong> &mdash; {{ sheet.reason }}
+                        {% if sheet.missing_headers %}
+                            (required columns:
+                            {% for h in sheet.missing_headers %}
+                                <code>{{ h }}</code>{% if not loop.last %}, {% endif %}
+                            {% endfor %})
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    {% if result.row_errors %}
+        <section>
+            <h2>Row warnings</h2>
+            <p>The following rows were skipped:</p>
+            <ul>
+                {% for err in result.row_errors %}
+                    <li>
+                        {% if err.kind == "MISSING" %}
+                            <span class="tag tag-missing">MISSING</span>
+                        {% else %}
+                            <span class="tag tag-format">FORMAT</span>
+                        {% endif %}
+                        Sheet <strong>{{ err.sheet }}</strong>,
+                        row <strong>{{ err.row }}</strong>,
+                        column <code>{{ err.column }}</code>
+                        &mdash; {{ err.message }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    {% if result.processed_sheets %}
+        <section>
+            <h2>Processed sheets</h2>
+            <ul>
+                {% for sheet in result.processed_sheets %}
+                    <li>
+                        <strong>{{ sheet.name }}</strong>:
+                        {{ sheet.valid_rows }} valid row(s)
+                        {% if sheet.errors %}
+                            ({{ sheet.errors|length }} warning(s))
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    <p style="margin-top: 2.5rem;"><a href="/">&larr; Import another file</a></p>
+</body>
+</html>

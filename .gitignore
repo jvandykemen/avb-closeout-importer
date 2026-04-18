@@ -1,0 +1,44 @@
+# Java / Maven
+java/target/
+*.class
+*.jar
+*.war
+.mvn/
+mvnw
+mvnw.cmd
+hs_err_pid*
+replay_pid*
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.project
+.classpath
+.settings/
+nbproject/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Local overrides
+.env
+application-local.yml
+application-local.properties

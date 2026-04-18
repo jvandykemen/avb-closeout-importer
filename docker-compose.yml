@@ -1,0 +1,53 @@
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: avb
+      MYSQL_USER: avb_user
+      MYSQL_PASSWORD: avb_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  java-app:
+    build: ./java
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/avb?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      DB_USERNAME: avb_user
+      DB_PASSWORD: avb_pass
+      SERVER_PORT: "8080"
+    ports:
+      - "8080:8080"
+
+  python-app:
+    build: ./python
+    restart: unless-stopped
+    profiles: ["python"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: avb_user
+      DB_PASSWORD: avb_pass
+      DB_NAME: avb
+      SERVER_PORT: "5000"
+    ports:
+      - "5000:5000"
+
+volumes:
+  mysql-data:
